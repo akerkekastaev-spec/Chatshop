@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatShop — Online Store</title>
+<style>
+:root{--ink:#202235;--muted:#6b7085;--brand:#6657e8;--bg:#f5f6fb;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 14px #20223512}
+.top{max-width:1100px;margin:auto;padding:16px 20px;display:flex;align-items:center;gap:16px}
+.logo{font-size:25px;font-weight:800;color:var(--brand);white-space:nowrap}.search{flex:1;min-width:90px;padding:12px 14px;border:1px solid #e2e4ee;border-radius:12px;font-size:15px}
+button{border:0;border-radius:11px;padding:11px 15px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.cartbtn{white-space:nowrap}.hero{max-width:1100px;margin:26px auto 18px;padding:30px 24px;border-radius:20px;background:linear-gradient(120deg,#6657e8,#9b70e8);color:white}
+.hero h1{margin:0 0 8px;font-size:clamp(27px,5vw,42px)}.hero p{margin:0;color:#f0edff}
+main{max-width:1100px;margin:auto;padding:0 20px 40px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 14px}.toolbar h2{margin:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:17px}
+.card{background:var(--card);border-radius:17px;padding:14px;box-shadow:0 5px 18px #2022350b}.photo{height:145px;border-radius:13px;background:#f0efff;display:grid;place-items:center;font-size:66px}.card h3{margin:13px 0 5px}.price{font-weight:800;font-size:18px;margin:8px 0 12px}.card button{width:100%}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin-top:20px}
+.overlay{position:fixed;inset:0;background:#15152a66;z-index:10;display:none;justify-content:flex-end}.panel{background:#fff;width:min(430px,100%);height:100%;padding:22px;overflow:auto}.panelhead{display:flex;justify-content:space-between;align-items:center}.panelhead h2{margin:0}.close{background:#eee;color:#222}.cartrow{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #eee}.cartrow small{display:block;color:var(--muted);margin-top:4px}.qty{display:flex;align-items:center;gap:8px}.qty button{padding:5px 9px}.total{font-size:20px;font-weight:800;display:flex;justify-content:space-between;margin:20px 0}.empty{color:var(--muted);padding:30px 0;text-align:center}.checkout{width:100%;padding:14px}.toast{color:#247348;background:#e8f7ee;padding:12px;border-radius:10px;display:none;margin-top:12px}
+@media(max-width:520px){.top{gap:9px;padding:12px}.logo{font-size:21px}.cartbtn{padding:10px}.hero{margin:15px 12px;padding:24px 18px}main{padding:0 12px 30px}.photo{height:125px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="logo">🛍️ ChatShop</div>
+  <input id="search" class="search" placeholder="Search products..." aria-label="Search products">
+  <button class="cartbtn" onclick="openCart()">Cart 🛒 <span id="count">0</span></button>
+</div></header>
+<section class="hero"><h1>Welcome to ChatShop!</h1><p>Find something fun. Add it to your cart and explore.</p></section>
+<main>
+  <div class="toolbar"><h2>Featured products</h2><span id="shown" style="color:#6b7085;font-size:13px"></span></div>
+  <section class="grid" id="products"></section>
+  <p class="note">ChatShop demo store. This version is for trying out a shopping website: checkout is simulated and no real orders or payments are made.</p>
+</main>
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeCart()">
+ <aside class="panel">
+  <div class="panelhead"><h2>Your cart 🛒</h2><button class="close" onclick="closeCart()">Close</button></div>
+  <div id="cartitems"></div><div class="total"><span>Total</span><span id="total">₸0</span></div>
+  <button class="checkout" onclick="checkout()">Demo checkout</button><div class="toast" id="toast">Demo checkout complete! No payment was taken.</div>
+ </aside>
+</div>
+<script>
+const products=[
+ {id:1,name:"Cozy Hoodie",price:8500,emoji:"🧥",desc:"A comfy everyday hoodie"},
+ {id:2,name:"Wireless Headphones",price:12000,emoji:"🎧",desc:"Listen to your favourite sounds"},
+ {id:3,name:"Cute Backpack",price:6900,emoji:"🎒",desc:"Ready for school or trips"},
+ {id:4,name:"Smart Watch",price:15500,emoji:"⌚",desc:"A fun everyday gadget"},
+ {id:5,name:"Sports Sneakers",price:11000,emoji:"👟",desc:"For everyday adventures"},
+ {id:6,name:"Desk Lamp",price:4200,emoji:"💡",desc:"Brighten up your desk"}
+];
+let cart={};
+const money=n=>"₸"+n.toLocaleString("en-US");
+function renderProducts(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const list=products.filter(p=>p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q));
+ document.getElementById("shown").textContent=list.length+" items";
+ document.getElementById("products").innerHTML=list.map(p=>`<article class="card"><div class="photo">${p.emoji}</div><h3>${p.name}</h3><div style="color:#6b7085;font-size:13px">${p.desc}</div><div class="price">${money(p.price)}</div><button onclick="add(${p.id})">Add to cart</button></article>`).join("")||"<p>No products found. Try another search.</p>";
+}
+function add(id){cart[id]=(cart[id]||0)+1;updateCart()}
+function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];updateCart()}
+function updateCart(){
+ const count=Object.values(cart).reduce((a,b)=>a+b,0);
+ document.getElementById("count").textContent=count;
+ const entries=Object.entries(cart);
+ document.getElementById("cartitems").innerHTML=entries.length?entries.map(([id,qty])=>{const p=products.find(x=>x.id==id);return `<div class="cartrow"><div><strong>${p.emoji} ${p.name}</strong><small>${money(p.price)} each</small></div><div class="qty"><button onclick="change(${id},-1)">−</button>${qty}<button onclick="change(${id},1)">+</button></div></div>`}).join(""):'<div class="empty">Your cart is empty. Add a product to get started!</div>';
+ const total=entries.reduce((sum,[id,qty])=>sum+products.find(p=>p.id==id).price*qty,0);
+ document.getElementById("total").textContent=money(total);
+}
+function openCart(){document.getElementById("overlay").style.display="flex";document.getElementById("toast").style.display="none";updateCart()}
+function closeCart(){document.getElementById("overlay").style.display="none"}
+function checkout(){if(!Object.keys(cart).length){document.getElementById("toast").textContent="Your cart is empty — add a product first."; }else{cart={};updateCart();document.getElementById("toast").textContent="Demo checkout complete! No payment was taken.";}document.getElementById("toast").style.display="block"}
+document.getElementById("search").addEventListener("input",renderProducts);
+renderProducts();updateCart();
+</script>
+</body>
+</html>
